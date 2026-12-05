@@ -66,6 +66,57 @@ function ManageFarms() {
     fetchFarms();
   }, []);
 
+
+// =====================================
+// Export Farms to CSV
+// =====================================
+
+const handleExportCSV = async () => {
+  const token = localStorage.getItem("token");
+
+  if (!token) {
+    alert("Please login first.");
+    navigate("/");
+    return;
+  }
+
+  try {
+    const response = await fetch(
+      "http://localhost:5000/api/farms/export/csv",
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.message || "Unable to export field records.");
+      return;
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Field_Records.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+
+  } catch (error) {
+    console.error("Export Farms Error:", error);
+    alert("Unable to connect to server.");
+  }
+};
+
+
   // =====================================
   // Handle Input
   // =====================================
@@ -388,6 +439,8 @@ const handleDelete = async (id) => {
         <div className="farm-list">
 
           <h2>Your Fields</h2>
+
+          <button type="button" className="export-csv-btn" onClick={handleExportCSV}>📥 Export Field Records (CSV)</button>
 
           {farms.length === 0 ? (
             <p className="no-farms">

@@ -5,11 +5,20 @@ const {
   getFarms,
   updateFarm,
   deleteFarm,
+  exportFarmsCSV,
 } = require("../controllers/farmController");
 
 const protect = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+
+
+// =====================================
+// EXPORT FARM RECORDS AS CSV
+// =====================================
+
+router.get("/export/csv", protect, exportFarmsCSV);
 
 
 // CREATE

@@ -106,6 +106,58 @@ function Activity() {
   }, [navigate]);
 
 
+
+  // =====================================
+  // EXPORT ACTIVITIES TO CSV
+  // =====================================
+
+  const handleExportCSV = async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login first.");
+      navigate("/");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/activities/export/csv",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json();
+        alert(data.message || "Unable to export activity logs.");
+        return;
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "Activity_Logs.csv";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+
+    } catch (error) {
+      console.error("Export Activities Error:", error);
+      alert("Unable to connect to server.");
+    }
+  };
+
+
+
   // =====================================
   // Handle Input
   // =====================================
@@ -583,6 +635,8 @@ const handleDelete = async (id) => {
         <div className="activity-list">
 
           <h2>Recent Activities</h2>
+
+          <button type="button" className="export-csv-btn" onClick={handleExportCSV}>📥 Export Activity Logs (CSV)</button>
 
           {activities.length === 0 ? (
 

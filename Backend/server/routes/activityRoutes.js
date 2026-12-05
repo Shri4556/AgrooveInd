@@ -5,11 +5,20 @@ const {
   getActivities,
   updateActivity,
   deleteActivity,
+  exportActivitiesCSV,
 } = require("../controllers/activityController");
 
 const protect = require("../middleware/authMiddleware");
 
 const router = express.Router();
+
+
+// =====================================
+// EXPORT ACTIVITY LOGS AS CSV
+// =====================================
+
+router.get("/export/csv", protect, exportActivitiesCSV);
+
 
 
 // =====================================
