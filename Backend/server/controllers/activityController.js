@@ -190,10 +190,93 @@ const deleteActivity = async (req, res) => {
 };
 
 
+// =====================================
+// EXPORT ACTIVITY LOGS AS CSV
+// =====================================
+
+const exportActivitiesCSV = async (req, res) => {
+  try {
+    // Fetch activities belonging to the logged-in farmer
+    const activities = await Activity.find({
+      farmerId: req.userId,
+    })
+      .populate("farmId", "fieldName")
+      .sort({
+        date: -1,
+      });
+
+    // CSV column headings
+    const headers = [
+      "Field Name",
+      "Activity Type",
+      "Date",
+      "Crop",
+      "Quantity",
+      "Quantity Unit",
+      "Notes",
+    ];
+
+    // Convert values into CSV-safe format
+    const escapeCSV = (value) => {
+      let text = value == null ? "" : String(value);
+
+      // Prevent spreadsheet formula injection
+      if (/^[\s]*[=+\-@\t\r]/.test(text)) {
+        text = "'" + text;
+      }
+
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    // Convert activity records into CSV rows
+    const rows = activities.map((activity) => [
+      activity.farmId?.fieldName || "Deleted Farm",
+      activity.activityType,
+      activity.date
+        ? new Date(activity.date).toISOString()
+        : "",
+      activity.crop,
+      activity.quantity,
+      activity.quantityUnit,
+      activity.notes,
+    ]);
+
+    // Generate CSV content
+    const csv = [
+      headers.map(escapeCSV).join(","),
+      ...rows.map((row) =>
+        row.map(escapeCSV).join(",")
+      ),
+    ].join("\r\n");
+
+    // Send CSV file for download
+    res.setHeader(
+      "Content-Type",
+      "text/csv; charset=utf-8"
+    );
+
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="Activity_Logs.csv"'
+    );
+
+    res.send("\uFEFF" + csv);
+
+  } catch (error) {
+    console.error("Export Activities CSV Error:", error);
+
+    res.status(500).json({
+      message: "Unable to export activity logs.",
+    });
+  }
+};
+
+
 // EXPORT FUNCTIONS
 module.exports = {
   createActivity,
   getActivities,
   updateActivity,
   deleteActivity,
+  exportActivitiesCSV,
 };
